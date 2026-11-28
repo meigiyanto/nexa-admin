@@ -1,13 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+const unauthenticated = { message: 'Unauthenticated.' };
+const authenticated = { user: { id: 1, name: 'Admin', email: 'admin@example.com' }, roles: ['admin'], permissions: ['dashboard.view'] };
+
 test.beforeEach(async ({ page }) => {
     await page.route('https://**', route => route.abort());
-    let authChecks = 0;
-    await page.route('**/api/user', route => {
-        authChecks += 1;
-        if (authChecks === 1) return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ message: 'Unauthenticated.' }) });
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 1, name: 'Admin', email: 'admin@example.com' }, roles: ['admin'], permissions: ['dashboard.view'] }) });
-    });
+    await page.route('**/api/user', route => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify(unauthenticated) }));
 });
 
 test('login page renders and links to password recovery', async ({ page }) => {
@@ -21,9 +19,19 @@ test('login page renders and links to password recovery', async ({ page }) => {
 });
 
 test('login transitions to two-factor challenge and submits the code', async ({ page }) => {
+    let isAuthenticated = false;
+    await page.unroute('**/api/user');
+    await page.route('**/api/user', route => route.fulfill({
+        status: isAuthenticated ? 200 : 401,
+        contentType: 'application/json',
+        body: JSON.stringify(isAuthenticated ? authenticated : unauthenticated),
+    }));
     await page.route('**/sanctum/csrf-cookie', route => route.fulfill({ status: 204, body: '' }));
     await page.route('**/api/login', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ requires_two_factor: true }) }));
-    await page.route('**/api/login/two-factor', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: 'Authenticated.' }) }));
+    await page.route('**/api/login/two-factor', async route => {
+        isAuthenticated = true;
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: 'Authenticated.' }) });
+    });
     await page.goto('/login');
     await page.getByLabel('Email address').fill('admin@example.com');
     await page.getByLabel('Password').fill('password123');
