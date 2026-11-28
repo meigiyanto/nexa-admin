@@ -2,7 +2,12 @@ import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
     await page.route('https://**', route => route.abort());
-    await page.route('**/api/user', route => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ message: 'Unauthenticated.' }) }));
+    let authChecks = 0;
+    await page.route('**/api/user', route => {
+        authChecks += 1;
+        if (authChecks === 1) return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ message: 'Unauthenticated.' }) });
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 1, name: 'Admin', email: 'admin@example.com' }, roles: ['admin'], permissions: ['dashboard.view'] }) });
+    });
 });
 
 test('login page renders and links to password recovery', async ({ page }) => {
