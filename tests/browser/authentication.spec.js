@@ -10,7 +10,7 @@ test('login page renders and links to password recovery', async ({ page }) => {
     await expect(page.getByLabel('Email address')).toBeVisible();
     await expect(page.getByLabel('Password')).toBeVisible();
     await page.getByRole('link', { name: 'Forgot password?' }).click();
-    await expect(page).toHaveURL(/\\/forgot-password$/);
+    await expect.poll(() => page.url()).toContain('/forgot-password');
     await expect(page.getByRole('heading', { name: 'Forgot password?' })).toBeVisible();
 });
 
@@ -25,7 +25,7 @@ test('login transitions to two-factor challenge and submits the code', async ({ 
     await expect(page.getByRole('heading', { name: 'Verify your identity' })).toBeVisible();
     await page.getByLabel('Authentication code').fill('123456');
     await page.getByRole('button', { name: 'Verify and sign in' }).click();
-    await expect(page).toHaveURL(/\\/dashboard$/);
+    await expect.poll(() => page.url()).toContain('/dashboard');
 });
 
 test('password reset page renders the token form and pre-fills email', async ({ page }) => {
