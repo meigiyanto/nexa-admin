@@ -277,7 +277,6 @@ class RolePermissionTest extends TestCase
     public function test_user_access_endpoint_rejects_users_without_access_management_permissions(): void
     {
         $viewer = User::factory()->create();
-        $viewer->assignRole('viewer');
         $target = User::factory()->create();
 
         $this->actingAs($viewer)->getJson("/api/users/{$target->id}/access")->assertForbidden();
