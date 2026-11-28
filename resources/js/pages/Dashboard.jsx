@@ -11,6 +11,7 @@ import NotificationSettings from '../components/NotificationSettings';
 import LocalizationSettings from '../components/LocalizationSettings';
 import Alert from '../components/Alert';
 import DashboardLayout from '../layouts/DashboardLayout';
+import { useTranslation } from '../i18n';
 
 const translations = {
     Workspace: 'Ruang kerja', Overview: 'Ringkasan', Users: 'Pengguna', Roles: 'Peran', Analytics: 'Analitik', Settings: 'Pengaturan',
@@ -54,6 +55,7 @@ function Avatar({ name, photoUrl }) {
 }
 
 function Dashboard() {
+    const { setLocale, t: translate } = useTranslation();
     const [user, setUser] = useState(null);
     const [authStatus, setAuthStatus] = useState('checking');
     const [authError, setAuthError] = useState('');
@@ -76,7 +78,7 @@ function Dashboard() {
     const [logoutLoading, setLogoutLoading] = useState(false);
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
     const [localization, setLocalization] = useState({ locale: 'en', timezone: 'Asia/Jakarta', date_format: 'dmy' });
-    const tr = value => localization.locale === 'id' ? (translations[value] || value) : value;
+    const tr = value => localization.locale === 'id' ? (translations[value] || translate(value)) : value;
     const [darkMode, setDarkMode] = useState(() => {
         const savedTheme = localStorage.getItem('nexa-theme');
         return savedTheme ? savedTheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -95,7 +97,7 @@ function Dashboard() {
 
     useEffect(() => {
         if (!user) return;
-        axios.get('/api/settings').then(({ data }) => setLocalization(current => ({ ...current, ...data.localization_preferences }))).catch(() => {});
+        axios.get('/api/settings').then(({ data }) => { setLocalization(current => ({ ...current, ...data.localization_preferences })); setLocale(data.localization_preferences?.locale || 'en'); }).catch(() => {});
     }, [user?.id]);
 
     useEffect(() => {

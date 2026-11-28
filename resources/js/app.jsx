@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import PasswordResetPage from './pages/PasswordResetPage';
 import './bootstrap';
+import { I18nProvider } from './i18n';
 
 const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
 const application = currentPath === '/login' ? <LoginPage />
@@ -14,6 +15,6 @@ const application = currentPath === '/login' ? <LoginPage />
 
 createRoot(document.getElementById('app')).render(
     <React.StrictMode>
-        {application}
+        <I18nProvider>{application}</I18nProvider>
     </React.StrictMode>
 );

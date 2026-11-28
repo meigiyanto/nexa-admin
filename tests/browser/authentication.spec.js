@@ -18,6 +18,13 @@ test('login page renders and links to password recovery', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Forgot password?' })).toBeVisible();
 });
 
+test('login page follows the saved interface language', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('nexa-locale', 'id'));
+    await page.goto('/login');
+    await expect(page.getByRole('heading', { name: 'Selamat datang kembali' })).toBeVisible();
+    await expect(page.getByText('Alamat email')).toBeVisible();
+});
+
 test('login transitions to two-factor challenge and submits the code', async ({ page }) => {
     let isAuthenticated = false;
     await page.unroute('**/api/user');

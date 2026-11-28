@@ -4,6 +4,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import axios from 'axios';
 import Alert from '../components/Alert';
 import DashboardLayout from '../layouts/DashboardLayout';
+import { useTranslation } from '../i18n';
 
 function formatDate(date) {
     const year = date.getFullYear();
@@ -13,6 +14,7 @@ function formatDate(date) {
 }
 
 function AnalyticsPage({ canExport = false }) {
+    const { t } = useTranslation();
     const today = new Date();
     const todayString = formatDate(today);
     const initialStart = new Date(today);
@@ -32,7 +34,7 @@ function AnalyticsPage({ canExport = false }) {
             const { data } = await axios.get('/api/analytics', { params: { start_date: startDate, end_date: endDate } });
             setReport(data);
         } catch (requestError) {
-            setError(requestError.response?.data?.message || 'Unable to load analytics report.');
+            setError(requestError.response?.data?.message || t('Unable to load analytics report.'));
         } finally {
             setLoading(false);
         }
@@ -59,37 +61,37 @@ function AnalyticsPage({ canExport = false }) {
             link.remove();
             window.URL.revokeObjectURL(url);
         } catch (requestError) {
-            setError('Unable to export analytics report.');
+            setError(t('Unable to export analytics report.'));
         } finally {
             setExporting(false);
         }
     };
 
     const cards = [
-        { label: 'Registered users', value: report?.summary.total_users ?? 0, icon: Users, color: 'bg-indigo-50 text-indigo-600' },
-        { label: 'Active accounts', value: report?.summary.active_users ?? 0, icon: UserCheck, color: 'bg-emerald-50 text-emerald-600' },
-        { label: 'Inactive accounts', value: report?.summary.inactive_users ?? 0, icon: UserX, color: 'bg-rose-50 text-rose-600' },
+        { label: t('Registered users'), value: report?.summary.total_users ?? 0, icon: Users, color: 'bg-indigo-50 text-indigo-600' },
+        { label: t('Active accounts'), value: report?.summary.active_users ?? 0, icon: UserCheck, color: 'bg-emerald-50 text-emerald-600' },
+        { label: t('Inactive accounts'), value: report?.summary.inactive_users ?? 0, icon: UserX, color: 'bg-rose-50 text-rose-600' },
     ];
 
     return (
         <DashboardLayout>
             <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                 <div>
-                    <h2 className="text-2xl font-bold tracking-tight">Analytics</h2>
-                    <p className="mt-1 text-sm text-slate-500">Explore user registrations and account activity.</p>
+                    <h2 className="text-2xl font-bold tracking-tight">{t('Analytics')}</h2>
+                    <p className="mt-1 text-sm text-slate-500">{t('Explore user registrations and account activity.')}</p>
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
-                    <label className="text-xs font-medium text-slate-500">From
+                    <label className="text-xs font-medium text-slate-500">{t('From')}
                         <input type="date" value={startDate} max={endDate} onChange={event => setStartDate(event.target.value)} className="mt-1 block rounded-md border-slate-200 text-sm"/>
                     </label>
-                    <label className="text-xs font-medium text-slate-500">To
+                    <label className="text-xs font-medium text-slate-500">{t('To')}
                         <input type="date" value={endDate} min={startDate} max={todayString} onChange={event => setEndDate(event.target.value)} className="mt-1 block rounded-md border-slate-200 text-sm"/>
                     </label>
                     <button onClick={loadReport} disabled={loading || !startDate || !endDate} className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
-                        <RefreshCw size={16}/> Apply
+                        <RefreshCw size={16}/> {t('Apply')}
                     </button>
                     {canExport && <button onClick={exportReport} disabled={exporting || loading || !report} className="inline-flex items-center gap-2 rounded-md border bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
-                        <Download size={16}/> {exporting ? 'Exporting...' : 'Export CSV'}
+                        <Download size={16}/> {exporting ? t('Exporting...') : t('Export CSV')}
                     </button>}
                 </div>
             </div>
@@ -104,7 +106,7 @@ function AnalyticsPage({ canExport = false }) {
                             <span className={'rounded-md p-2 ' + color}><Icon size={18}/></span>
                         </div>
                         <p className="mt-4 text-3xl font-bold">{loading ? '—' : Number(value).toLocaleString()}</p>
-                        <p className="mt-2 text-xs text-slate-400">Selected date range</p>
+                        <p className="mt-2 text-xs text-slate-400">{t('Selected date range')}</p>
                     </section>
                 ))}
             </div>
@@ -113,13 +115,13 @@ function AnalyticsPage({ canExport = false }) {
                 <div className="mb-5 flex items-center gap-3">
                     <span className="rounded-md bg-indigo-50 p-2 text-indigo-600"><Activity size={18}/></span>
                     <div>
-                        <h3 className="font-bold">Registration trend</h3>
-                        <p className="mt-1 text-xs text-slate-400">New user accounts registered each day</p>
+                        <h3 className="font-bold">{t('Registration trend')}</h3>
+                        <p className="mt-1 text-xs text-slate-400">{t('New user accounts registered each day')}</p>
                     </div>
                 </div>
                 <div className="h-80">
                     {loading ? (
-                        <div className="flex h-full items-center justify-center text-sm text-slate-400">Loading report...</div>
+                        <div className="flex h-full items-center justify-center text-sm text-slate-400">{t('Loading report...')}</div>
                     ) : (
                         <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={report?.registrations || []}>
@@ -133,13 +135,13 @@ function AnalyticsPage({ canExport = false }) {
                                 <XAxis dataKey="date" tickFormatter={value => value.slice(5)} axisLine={false} tickLine={false} minTickGap={24}/>
                                 <YAxis allowDecimals={false} domain={[0, dataMax => Math.max(dataMax, 1)]} axisLine={false} tickLine={false} allowDataOverflow={false}/>
                                 <Tooltip labelFormatter={value => new Date(value + 'T00:00:00').toLocaleDateString()}/>
-                                <Area type="monotone" dataKey="users" name="New users" stroke="#6366f1" strokeWidth={3} dot={{ r: 3, fill: '#6366f1', strokeWidth: 0 }} activeDot={{ r: 6 }} fill="url(#analyticsUserGradient)"/>
+                                <Area type="monotone" dataKey="users" name={t('New users')} stroke="#6366f1" strokeWidth={3} dot={{ r: 3, fill: '#6366f1', strokeWidth: 0 }} activeDot={{ r: 6 }} fill="url(#analyticsUserGradient)"/>
                             </AreaChart>
                         </ResponsiveContainer>
                     )}
                 </div>
-                {!loading && report?.registrations?.length > 0 && report.registrations.every(item => Number(item.users) === 0) && <p className="mt-3 text-center text-sm text-slate-500">No new users registered in this period. The chart shows zero registrations for each day.</p>}
-                {!loading && report?.registrations?.length === 0 && <p className="mt-3 text-center text-sm text-slate-400">No registration data is available for this period.</p>}
+                {!loading && report?.registrations?.length > 0 && report.registrations.every(item => Number(item.users) === 0) && <p className="mt-3 text-center text-sm text-slate-500">{t('No new users registered in this period. The chart shows zero registrations for each day.')}</p>}
+                {!loading && report?.registrations?.length === 0 && <p className="mt-3 text-center text-sm text-slate-400">{t('No registration data is available for this period.')}</p>}
             </section>
         </DashboardLayout>
     );
