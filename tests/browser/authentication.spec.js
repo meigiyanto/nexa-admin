@@ -58,6 +58,27 @@ test('profile security settings mount without React hook runtime errors', async 
     expect(pageErrors).toEqual([]);
 });
 
+
+test('New Role button opens and closes the role creation form', async ({ page }) => {
+    const permissions = ['dashboard.view', 'roles.view', 'roles.create', 'roles.update', 'permissions.view'];
+    const user = { user: { id: 1, name: 'Admin', email: 'admin@example.com' }, roles: ['admin'], permissions };
+    await page.unroute('**/api/user');
+    await page.route('**/api/user', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(user) }));
+    await page.route('**/api/dashboard', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ stats: {}, chart: [], recent_users: [] }) }));
+    await page.route('**/api/settings', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ localization_preferences: {} }) }));
+    await page.route('**/api/roles', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) }));
+    await page.route('**/api/permissions', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) }));
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await page.getByRole('button', { name: 'Roles' }).click();
+    await expect(page.getByRole('heading', { name: 'Roles & Permissions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Create Role' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'New Role' }).click();
+    await expect(page.getByRole('heading', { name: 'Create Role' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('heading', { name: 'Create Role' })).toHaveCount(0);
+});
+
 test('password reset page renders the token form and pre-fills email', async ({ page }) => {
     await page.goto('/reset-password/example-token?email=admin%40example.com');
     await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
