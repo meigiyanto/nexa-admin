@@ -18,14 +18,14 @@ class EmailVerificationController extends Controller
         abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
 
         if ($user->hasVerifiedEmail()) {
-            return redirect()->to('/?email_verified=already');
+            return redirect()->to('/dashboard?email_verified=already');
         }
 
         if ($user->markEmailAsVerified()) {
             event(new Verified($user));
         }
 
-        return redirect()->to('/?email_verified=success');
+        return redirect()->to('/dashboard?email_verified=success');
     }
 
     public function resend(Request $request): JsonResponse
