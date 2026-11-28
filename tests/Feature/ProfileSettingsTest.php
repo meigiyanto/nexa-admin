@@ -58,8 +58,16 @@ class ProfileSettingsTest extends TestCase
     {
         $user = User::factory()->unverified()->create();
         $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(30), ['id' => $user->id, 'hash' => sha1($user->email)]);
-        $this->actingAs($user)->getJson($url)->assertOk();
+        $this->actingAs($user)->get($url)->assertRedirect('/?email_verified=success');
         $this->assertNotNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_reusing_a_verification_link_redirects_with_an_already_verified_notice(): void
+    {
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(30), ['id' => $user->id, 'hash' => sha1($user->email)]);
+
+        $this->actingAs($user)->get($url)->assertRedirect('/?email_verified=already');
     }
 
     public function test_verification_link_cannot_verify_another_users_email(): void
