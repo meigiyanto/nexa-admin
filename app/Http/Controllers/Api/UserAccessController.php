@@ -54,34 +54,28 @@ class UserAccessController extends Controller
             'roles.*' => ['required', 'string', 'distinct', Rule::exists('roles', 'name')->where('guard_name', 'web')],
         ]);
 
-        $roles = Role::query()
-            ->where('guard_name', 'web')
-            ->whereIn('name', $validated['roles'])
-            ->get();
-
-        if ($roles->count() !== count($validated['roles'])) {
-            return response()->json(['message' => 'One or more roles are invalid.'], 422);
-        }
-
         $actor = $request->user();
 
-        $updatedUser = DB::transaction(function () use ($actor, $roles, $user): User {
+        $updatedUser = DB::transaction(function () use ($actor, $validated, $user): User {
             $guard = app(LastActiveAdministratorGuard::class);
             $activeAdminIds = $guard->lockActiveAdminIds();
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
+            $roles = Role::query()
+                ->where('guard_name', 'web')
+                ->whereIn('name', $validated['roles'])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-            if (
-                $roles->contains('name', 'admin') &&
-                ! $lockedUser->hasRole('admin') &&
-                ! $actor->can('users.assign-admin-role')
-            ) {
+            abort_if($roles->count() !== count($validated['roles']), 422, 'One or more roles are invalid.');
+
+            if ($roles->contains('name', 'admin') && ! $lockedUser->hasRole('admin') && ! $actor->can('users.assign-admin-role')) {
                 abort(403, 'You cannot assign the admin role.');
             }
 
             $actorPermissions = $actor->getAllPermissions()->pluck('name');
             $newRolePermissions = $roles
-                ->reject(fn (Role $role): bool => $lockedUser->hasRole($role->name) ||
-                    ($role->name === 'admin' && $actor->can('users.assign-admin-role')))
+                ->reject(fn (Role $role): bool => $lockedUser->hasRole($role->name) || ($role->name === 'admin' && $actor->can('users.assign-admin-role')))
                 ->flatMap(fn (Role $role) => $role->permissions()->pluck('name'))
                 ->unique();
 
@@ -91,11 +85,9 @@ class UserAccessController extends Controller
                 'You cannot assign a role with permissions that you do not have.'
             );
 
-            $willRemainAdmin = $roles->contains('name', 'admin');
-
             if (
                 $lockedUser->hasRole('admin') &&
-                ! $willRemainAdmin &&
+                ! $roles->contains('name', 'admin') &&
                 $lockedUser->status === 'active' &&
                 $guard->isLastActiveAdmin($lockedUser, $activeAdminIds)
             ) {
@@ -110,7 +102,7 @@ class UserAccessController extends Controller
         app(SystemActivityNotifier::class)->notifyRecipients(
             $actor,
             'User roles updated',
-            "Roles for {$updatedUser->name} are now: ".$roles->pluck('name')->join(', ').'.',
+            "Roles for {$updatedUser->name} are now: ".$updatedUser->getRoleNames()->join(', ').'.',
             'user.roles.updated',
             '/users',
         );
@@ -127,31 +119,42 @@ class UserAccessController extends Controller
             'permissions.*' => ['required', 'string', 'distinct', Rule::exists('permissions', 'name')->where('guard_name', 'web')],
         ]);
 
-        $existingDirectPermissions = $user->getDirectPermissions()->pluck('name');
-        $newPermissions = collect($validated['permissions'])->diff($existingDirectPermissions);
-        $actorPermissions = $request->user()->getAllPermissions()->pluck('name');
+        $actor = $request->user();
 
-        abort_if(
-            $newPermissions->diff($actorPermissions)->isNotEmpty(),
-            403,
-            'You cannot grant permissions that you do not have.'
-        );
+        $updatedUser = DB::transaction(function () use ($actor, $validated, $user): User {
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
+            $permissions = Permission::query()
+                ->where('guard_name', 'web')
+                ->whereIn('name', $validated['permissions'])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        $permissions = Permission::query()
-            ->where('guard_name', 'web')
-            ->whereIn('name', $validated['permissions'])
-            ->get();
+            abort_if($permissions->count() !== count($validated['permissions']), 422, 'One or more permissions are invalid.');
 
-        $user->syncPermissions($permissions);
+            $existingDirectPermissions = $lockedUser->getDirectPermissions()->pluck('name');
+            $newPermissions = collect($validated['permissions'])->diff($existingDirectPermissions);
+            $actorPermissions = $actor->getAllPermissions()->pluck('name');
+
+            abort_if(
+                $newPermissions->diff($actorPermissions)->isNotEmpty(),
+                403,
+                'You cannot grant permissions that you do not have.'
+            );
+
+            $lockedUser->syncPermissions($permissions);
+
+            return $lockedUser;
+        });
 
         app(SystemActivityNotifier::class)->notifyRecipients(
-            $request->user(),
+            $actor,
             'User permissions updated',
-            "Direct permissions for {$user->name} were changed.",
+            "Direct permissions for {$updatedUser->name} were changed.",
             'user.permissions.updated',
             '/users',
         );
 
-        return $this->show($request, $user);
+        return $this->show($request, $updatedUser);
     }
 }
