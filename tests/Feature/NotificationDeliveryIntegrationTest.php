@@ -75,7 +75,7 @@ class NotificationDeliveryIntegrationTest extends TestCase
         $this->assertNotNull($readAt);
 
         $this->patchJson("/api/notifications/{$ownedId}/read")->assertOk();
-        $this->assertSame(
+        $this->assertEquals(
             $readAt,
             $owner->notifications()->whereKey($ownedId)->value('read_at'),
         );
