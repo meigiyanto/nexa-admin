@@ -150,6 +150,20 @@ class NotificationCenterTest extends TestCase
         ]);
     }
 
+    public function test_system_activity_notification_includes_its_action_url(): void
+    {
+        $user = User::factory()->make();
+        $notification = new SystemActivityNotification(
+            'User created',
+            'A user was created.',
+            'user.created',
+            'Admin',
+            '/users',
+        );
+
+        $this->assertSame('/users', $notification->toArray($user)['action_url']);
+    }
+
     public function test_system_activity_notifications_are_persisted_and_broadcast(): void
     {
         $user = User::factory()->make();

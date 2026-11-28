@@ -3,6 +3,15 @@ import { Bell, CheckCheck, Trash2, X } from 'lucide-react';
 import axios from 'axios';
 import Alert from './Alert';
 
+function safeActionUrl(value) {
+    return typeof value === 'string' &&
+        value.startsWith('/') &&
+        !value.startsWith('//') &&
+        !value.includes('\\')
+        ? value
+        : null;
+}
+
 function timeAgo(value) {
     const date = new Date(value);
     const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
@@ -152,17 +161,24 @@ export default function NotificationBell({ userId, canManage = false }) {
                                 <p className="text-sm font-medium text-slate-600">You're all caught up</p>
                                 <p className="mt-1 text-xs text-slate-400">New activity will appear here.</p>
                             </div>
-                        ) : items.map(item => (
-                            <div key={item.id} className={`flex gap-3 border-b px-4 py-3 last:border-0 ${item.read_at ? 'bg-white' : 'bg-indigo-50/60'}`}>
-                                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.read_at ? 'bg-transparent' : 'bg-indigo-500'}`}/>
-                                <button type="button" onClick={() => !item.read_at && markRead(item.id)} className="min-w-0 flex-1 text-left">
-                                    <p className="text-sm font-semibold text-slate-800">{item.data?.title || 'Notification'}</p>
-                                    <p className="mt-0.5 text-xs leading-5 text-slate-500">{item.data?.message}</p>
-                                    <p className="mt-1 text-[11px] text-slate-400">{item.data?.actor ? `By ${item.data.actor} · ` : ''}{timeAgo(item.created_at)}</p>
-                                </button>
-                                <button type="button" onClick={() => remove(item.id)} title="Delete notification" className="h-8 shrink-0 rounded-md p-2 text-slate-400 hover:bg-slate-100 hover:text-rose-500"><X size={14}/></button>
-                            </div>
-                        ))}
+                        ) : items.map(item => {
+                            const actionUrl = safeActionUrl(item.data?.action_url);
+
+                            return (
+                                <div key={item.id} className={`flex gap-3 border-b px-4 py-3 last:border-0 ${item.read_at ? 'bg-white' : 'bg-indigo-50/60'}`}>
+                                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.read_at ? 'bg-transparent' : 'bg-indigo-500'}`}/>
+                                    <div className="min-w-0 flex-1">
+                                        <button type="button" onClick={() => !item.read_at && markRead(item.id)} className="w-full text-left">
+                                            <p className="text-sm font-semibold text-slate-800">{item.data?.title || 'Notification'}</p>
+                                            <p className="mt-0.5 text-xs leading-5 text-slate-500">{item.data?.message}</p>
+                                            <p className="mt-1 text-[11px] text-slate-400">{item.data?.actor ? `By ${item.data.actor} · ` : ''}{timeAgo(item.created_at)}</p>
+                                        </button>
+                                        {actionUrl && <a href={actionUrl} onClick={() => { if (!item.read_at) markRead(item.id); setOpen(false); }} className="mt-2 inline-flex text-xs font-semibold text-indigo-600 hover:text-indigo-700">View details</a>}
+                                    </div>
+                                    <button type="button" onClick={() => remove(item.id)} title="Delete notification" className="h-8 shrink-0 rounded-md p-2 text-slate-400 hover:bg-slate-100 hover:text-rose-500"><X size={14}/></button>
+                                </div>
+                            );
+                        })}
                     </div>
                     {items.length > 0 && <div className="border-t px-4 py-2 text-center text-xs text-slate-400">Showing the latest {items.length} notifications</div>}
                 </div>

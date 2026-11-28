@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class EmailVerificationController extends Controller
 {
-    public function verify(Request $request, int $id, string $hash): JsonResponse
+    public function verify(Request $request, int $id, string $hash): RedirectResponse
     {
         $user = $request->user('web');
 
@@ -17,14 +18,14 @@ class EmailVerificationController extends Controller
         abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
 
         if ($user->hasVerifiedEmail()) {
-            return response()->json(['message' => 'Email address is already verified.']);
+            return redirect()->to('/?email_verified=already');
         }
 
         if ($user->markEmailAsVerified()) {
             event(new Verified($user));
         }
 
-        return response()->json(['message' => 'Email address verified successfully.']);
+        return redirect()->to('/?email_verified=success');
     }
 
     public function resend(Request $request): JsonResponse

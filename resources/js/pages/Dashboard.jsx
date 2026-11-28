@@ -35,6 +35,8 @@ function formatUserDate(value, preferences) {
     return `${parts.day}/${parts.month}/${parts.year}`;
 }
 
+const emailVerificationResult = new URLSearchParams(window.location.search).get('email_verified');
+
 const initialForm = {
     name: '', email: '', password: '', status: 'active'
 };
@@ -55,7 +57,7 @@ function Dashboard() {
     const [user, setUser] = useState(null);
     const [authStatus, setAuthStatus] = useState('checking');
     const [authError, setAuthError] = useState('');
-    const [page, setPage] = useState('Overview');
+    const [page, setPage] = useState(emailVerificationResult ? 'My Profile' : 'Overview');
     const [mobileOpen, setMobileOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [stats, setStats] = useState({});
@@ -66,8 +68,10 @@ function Dashboard() {
     const [accessUser, setAccessUser] = useState(null);
     const [editing, setEditing] = useState(null);
     const [form, setForm] = useState(initialForm);
-    const [notice, setNotice] = useState('');
-    const [noticeType, setNoticeType] = useState('info');
+    const [notice, setNotice] = useState(emailVerificationResult === 'success'
+        ? 'Your email address has been verified successfully.'
+        : emailVerificationResult === 'already' ? 'Your email address is already verified.' : '');
+    const [noticeType, setNoticeType] = useState(emailVerificationResult === 'success' ? 'success' : 'info');
     const [loading, setLoading] = useState(true);
     const [logoutLoading, setLogoutLoading] = useState(false);
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -81,6 +85,13 @@ function Dashboard() {
     useEffect(() => {
         document.documentElement.lang = localization.locale === 'id' ? 'id' : 'en';
     }, [localization.locale]);
+
+    useEffect(() => {
+        if (!emailVerificationResult) return;
+        const url = new URL(window.location.href);
+        url.searchParams.delete('email_verified');
+        window.history.replaceState({}, '', url);
+    }, []);
 
     useEffect(() => {
         if (!user) return;
@@ -126,7 +137,7 @@ function Dashboard() {
                 if ((data.permissions || []).includes('dashboard.view')) {
                     loadDashboard();
                 } else {
-                    const availablePage = ['Users', 'Roles', 'Analytics'].find((page, index) => {
+                    const availablePage = emailVerificationResult ? 'My Profile' : ['Users', 'Roles', 'Analytics'].find((page, index) => {
                         const permission = ['users.view', 'roles.view', 'analytics.view'][index];
                         return (data.permissions || []).includes(permission);
                     });
