@@ -48,8 +48,10 @@ class MySqlRowLockConcurrencyTest extends TestCase
                 $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', $config['host'], $config['port'], $config['database'], $config['charset']);
                 $pdo = new \PDO($dsn, $config['username'], $config['password'], [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
                 $pdo->beginTransaction();
+                fwrite($childSocket, "started\n");
+                fflush($childSocket);
                 $pdo->query("SELECT id FROM {$table} WHERE id = 1 FOR UPDATE")->fetch();
-                fwrite($childSocket, 'acquired');
+                fwrite($childSocket, "acquired\n");
                 $pdo->commit();
                 fclose($childSocket);
                 exit(0);
@@ -62,7 +64,11 @@ class MySqlRowLockConcurrencyTest extends TestCase
 
         fclose($childSocket);
 
+        $childReaped = false;
+
         try {
+            $this->assertSame("started\n", fgets($parentSocket), 'The child process did not start the competing transaction.');
+
             $read = [$parentSocket];
             $write = [];
             $except = [];
@@ -78,9 +84,10 @@ class MySqlRowLockConcurrencyTest extends TestCase
             $readableAfterCommit = stream_select($read, $write, $except, 5);
 
             $this->assertSame(1, $readableAfterCommit, 'The second transaction did not acquire the row lock after the first transaction committed.');
-            $this->assertSame('acquired', stream_get_contents($parentSocket));
+            $this->assertSame("acquired\n", fgets($parentSocket));
 
             pcntl_waitpid($pid, $status);
+            $childReaped = true;
             $this->assertTrue(pcntl_wifexited($status));
             $this->assertSame(0, pcntl_wexitstatus($status));
         } finally {
@@ -88,8 +95,8 @@ class MySqlRowLockConcurrencyTest extends TestCase
                 $connection->rollBack();
             }
 
-            if (isset($pid) && $pid > 0) {
-                pcntl_waitpid($pid, $status, WNOHANG);
+            if (isset($pid) && $pid > 0 && ! $childReaped) {
+                pcntl_waitpid($pid, $status);
             }
 
             fclose($parentSocket);
