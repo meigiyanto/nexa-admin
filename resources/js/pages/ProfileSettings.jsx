@@ -32,11 +32,17 @@ export default function ProfileSettings({ user, onUpdated }) {
         setRemovePhoto(false);
     }, [user.id, user.name, user.email, user.profile_photo_url]);
 
+    useEffect(() => {
+        if (!photo) return undefined;
+        const objectUrl = URL.createObjectURL(photo);
+        setPreview(objectUrl);
+        return () => URL.revokeObjectURL(objectUrl);
+    }, [photo]);
+
     const choosePhoto = event => {
         const file = event.target.files?.[0];
         if (!file) return;
         setPhoto(file);
-        setPreview(URL.createObjectURL(file));
         setRemovePhoto(false);
         setErrors(current => ({...current, photo: undefined}));
     };
