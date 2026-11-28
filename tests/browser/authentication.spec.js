@@ -42,6 +42,22 @@ test('login transitions to two-factor challenge and submits the code', async ({ 
     await expect.poll(() => page.url()).toContain('/dashboard');
 });
 
+test('profile security settings mount without React hook runtime errors', async ({ page }) => {
+    const pageErrors = [];
+    await page.route('**/api/user', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(authenticated) }));
+    await page.route('**/api/dashboard', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ stats: {}, chart: [], recent_users: [] }) }));
+    await page.route('**/api/settings', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ localization_preferences: {} }) }));
+    await page.route('**/api/security/sessions', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sessions: [] }) }));
+    page.on('pageerror', error => pageErrors.push(error.message));
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await page.getByRole('button', { name: /Admin/ }).click();
+    await page.getByRole('menuitem', { name: 'My Profile' }).click();
+    await expect(page.getByRole('heading', { name: 'Two-factor authentication' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Active sessions' })).toBeVisible();
+    expect(pageErrors).toEqual([]);
+});
+
 test('password reset page renders the token form and pre-fills email', async ({ page }) => {
     await page.goto('/reset-password/example-token?email=admin%40example.com');
     await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
