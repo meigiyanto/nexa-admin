@@ -14,6 +14,12 @@ export default defineConfig({
             }
         }),
     ],
+    resolve: {
+        // Keep React and its renderer on one module instance to prevent invalid hook calls
+        // when Vite pre-bundles modules during development.
+        dedupe: ['react', 'react-dom'],
+    },
+    resolve: { dedupe: ['react', 'react-dom'] },
     build: {
         cssMinify: false,
         minify: true,
