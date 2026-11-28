@@ -1,6 +1,9 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@config "../../tailwind.config.js";
+@plugin "@tailwindcss/forms" {
+    strategy: "class";
+}
 
 :root {
     font-family: Inter, sans-serif;
