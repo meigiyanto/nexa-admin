@@ -19,7 +19,6 @@ export default defineConfig({
         // when Vite pre-bundles modules during development.
         dedupe: ['react', 'react-dom'],
     },
-    resolve: { dedupe: ['react', 'react-dom'] },
     build: {
         cssMinify: false,
         minify: true,
