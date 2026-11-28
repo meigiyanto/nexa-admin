@@ -15,11 +15,7 @@ class RoleController extends Controller
     public function index(): JsonResponse
     {
         return response()->json(
-            Role::query()
-                ->with('permissions:id,name')
-                ->where('guard_name', 'web')
-                ->orderBy('name')
-                ->paginate(100)
+            Role::query()->with('permissions:id,name')->where('guard_name', 'web')->orderBy('name')->paginate(100)
         );
     }
 
@@ -38,19 +34,16 @@ class RoleController extends Controller
             'permissions.*' => ['string', 'distinct', Rule::exists('permissions', 'name')->where('guard_name', 'web')],
         ]);
 
-        $this->ensureCanGrantPermissions($request, $validated['permissions'] ?? []);
+        $role = DB::transaction(function () use ($request, $validated): Role {
+            $this->ensureCanGrantPermissions($request, $validated['permissions'] ?? []);
 
-        $role = DB::transaction(function () use ($validated): Role {
-            $role = Role::create([
-                'name' => $validated['name'],
-                'guard_name' => 'web',
-            ]);
-
+            $role = Role::create(['name' => $validated['name'], 'guard_name' => 'web']);
             $permissions = Permission::query()
                 ->where('guard_name', 'web')
                 ->whereIn('name', $validated['permissions'] ?? [])
                 ->get();
 
+            abort_if($permissions->count() !== count($validated['permissions'] ?? []), 422, 'One or more permissions are invalid.');
             $role->syncPermissions($permissions);
 
             return $role;
@@ -62,7 +55,6 @@ class RoleController extends Controller
     public function update(Request $request, Role $role): JsonResponse
     {
         abort_unless($role->guard_name === 'web', 404);
-        abort_if($role->name === 'admin', 403, 'The admin role is protected.');
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9_-]+$/', Rule::unique('roles')->where('guard_name', 'web')->ignore($role->id)],
@@ -70,30 +62,32 @@ class RoleController extends Controller
             'permissions.*' => ['string', 'distinct', Rule::exists('permissions', 'name')->where('guard_name', 'web')],
         ]);
 
-        abort_if(
-            in_array($role->name, ['admin', 'editor', 'viewer'], true) && $validated['name'] !== $role->name,
-            403,
-            'Built-in role names cannot be changed.'
-        );
-
-        if (array_key_exists('permissions', $validated)) {
-            $this->ensureCanGrantPermissions($request, $validated['permissions']);
-        }
-
-        DB::transaction(function () use ($role, $validated): void {
-            $role->update(['name' => $validated['name']]);
+        $updatedRole = DB::transaction(function () use ($request, $role, $validated): Role {
+            $lockedRole = Role::query()->where('guard_name', 'web')->lockForUpdate()->findOrFail($role->id);
+            abort_if($lockedRole->name === 'admin', 403, 'The admin role is protected.');
+            abort_if(
+                in_array($lockedRole->name, ['admin', 'editor', 'viewer'], true) && $validated['name'] !== $lockedRole->name,
+                403,
+                'Built-in role names cannot be changed.'
+            );
 
             if (array_key_exists('permissions', $validated)) {
+                $this->ensureCanGrantPermissions($request, $validated['permissions']);
                 $permissions = Permission::query()
                     ->where('guard_name', 'web')
                     ->whereIn('name', $validated['permissions'])
                     ->get();
 
-                $role->syncPermissions($permissions);
+                abort_if($permissions->count() !== count($validated['permissions']), 422, 'One or more permissions are invalid.');
+                $lockedRole->syncPermissions($permissions);
             }
+
+            $lockedRole->update(['name' => $validated['name']]);
+
+            return $lockedRole;
         });
 
-        return response()->json($role->fresh()->load('permissions:id,name'));
+        return response()->json($updatedRole->fresh()->load('permissions:id,name'));
     }
 
     private function ensureCanGrantPermissions(Request $request, array $permissionNames): void
@@ -110,19 +104,25 @@ class RoleController extends Controller
     public function destroy(Role $role): JsonResponse
     {
         abort_unless($role->guard_name === 'web', 404);
-        abort_if(in_array($role->name, ['admin', 'editor', 'viewer'], true), 403, 'Built-in roles cannot be deleted.');
 
-        $isAssigned = DB::table('model_has_roles')
-            ->where('role_id', $role->id)
-            ->exists();
+        $deleted = DB::transaction(function () use ($role): bool {
+            $lockedRole = Role::query()->where('guard_name', 'web')->lockForUpdate()->findOrFail($role->id);
+            abort_if(in_array($lockedRole->name, ['admin', 'editor', 'viewer'], true), 403, 'Built-in roles cannot be deleted.');
 
-        if ($isAssigned) {
-            return response()->json([
-                'message' => 'This role is assigned to users and cannot be deleted.',
-            ], 422);
+            $isAssigned = DB::table('model_has_roles')->where('role_id', $lockedRole->id)->exists();
+
+            if ($isAssigned) {
+                return false;
+            }
+
+            $lockedRole->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
+            return response()->json(['message' => 'This role is assigned to users and cannot be deleted.'], 422);
         }
-
-        $role->delete();
 
         return response()->json(['message' => 'Role deleted successfully.']);
     }
