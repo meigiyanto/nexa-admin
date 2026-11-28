@@ -3,8 +3,10 @@ import { LayoutDashboard, LoaderCircle } from 'lucide-react';
 import axios from 'axios';
 import Alert from '../components/Alert';
 import AuthLayout from '../layouts/AuthLayout';
+import { useTranslation } from '../i18n';
 
 export default function LoginPage() {
+    const { t } = useTranslation();
     const [form, setForm] = useState({ email: '', password: '' });
     const [twoFactorRequired, setTwoFactorRequired] = useState(false);
     const [code, setCode] = useState('');
@@ -68,7 +70,7 @@ export default function LoginPage() {
             <AuthLayout>
                 <div role="status" aria-live="polite" className="flex items-center justify-center gap-3 py-10 text-sm text-slate-500 dark:text-slate-400">
                     <LoaderCircle className="animate-spin" size={20}/>
-                    Checking your session...
+                    {t('Checking your session...')}
                 </div>
             </AuthLayout>
         );
@@ -77,9 +79,9 @@ export default function LoginPage() {
     if (authStatus === 'error') {
         return (
             <AuthLayout>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">Unable to verify your session</h2>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">{t('Unable to verify your session')}</h2>
                 <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{error}</p>
-                <button onClick={() => window.location.reload()} className="mt-6 w-full rounded-md bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700">Try again</button>
+                <button onClick={() => window.location.reload()} className="mt-6 w-full rounded-md bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700">{t('Try again')}</button>
             </AuthLayout>
         );
     }
@@ -89,32 +91,32 @@ export default function LoginPage() {
             <div className="mb-7 flex items-center gap-3">
                 <div className="rounded-md bg-indigo-600 p-3 text-white"><LayoutDashboard size={22}/></div>
                 <div>
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">{twoFactorRequired ? 'Verify your identity' : 'Welcome back'}</h2>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">{twoFactorRequired ? 'Enter your authenticator or recovery code.' : 'Sign in to your workspace.'}</p>
+                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">{twoFactorRequired ? t('Verify your identity') : t('Welcome back')}</h2>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{twoFactorRequired ? t('Enter your authenticator or recovery code.') : t('Sign in to your workspace.')}</p>
                 </div>
             </div>
             <form onSubmit={twoFactorRequired ? verify : submit} className="space-y-5">
                 {!twoFactorRequired ? (
                     <>
-                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Email address
+                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">{t('Email address')}
                             <input type="email" required autoComplete="username" value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} className="form-input mt-2 w-full rounded-md px-4 py-3"/>
                         </label>
-                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Password
+                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">{t('Password')}
                             <input type="password" required autoComplete="current-password" value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} className="form-input mt-2 w-full rounded-md px-4 py-3"/>
                         </label>
                     </>
                 ) : (
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Authentication code
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">{t('Authentication code')}
                         <input autoFocus required autoComplete="one-time-code" inputMode="numeric" maxLength={32} value={code} onChange={event => setCode(event.target.value)} className="form-input mt-2 w-full rounded-md px-4 py-3"/>
                     </label>
                 )}
                 {error && <Alert type="error" onClose={() => setError('')}>{error}</Alert>}
                 <button disabled={loading} className="w-full rounded-md bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
-                    {loading ? 'Please wait...' : twoFactorRequired ? 'Verify and sign in' : 'Sign in'}
+                    {loading ? t('Please wait...') : twoFactorRequired ? t('Verify and sign in') : t('Sign in')}
                 </button>
-                {twoFactorRequired && <button type="button" onClick={() => { setTwoFactorRequired(false); setCode(''); setError(''); }} className="w-full rounded-md border border-slate-200 py-3 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">Back to sign in</button>}
+                {twoFactorRequired && <button type="button" onClick={() => { setTwoFactorRequired(false); setCode(''); setError(''); }} className="w-full rounded-md border border-slate-200 py-3 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">{t('Back to sign in')}</button>}
             </form>
-            {!twoFactorRequired && <div className="mt-5 text-center"><a href="/forgot-password" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400">Forgot password?</a></div>}
+            {!twoFactorRequired && <div className="mt-5 text-center"><a href="/forgot-password" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400">{t('Forgot password?')}</a></div>}
         </AuthLayout>
     );
 }

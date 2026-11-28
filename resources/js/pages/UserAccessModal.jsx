@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { ShieldCheck, X, Save } from 'lucide-react';
 import Alert from '../components/Alert';
+import { useTranslation } from '../i18n';
 
 export default function UserAccessModal({ user, permissions: actorPermissions = [], onClose, onSaved }) {
+    const { t } = useTranslation();
     const [roles, setRoles] = useState([]);
     const [permissionCatalog, setPermissionCatalog] = useState([]);
     const [selectedRoles, setSelectedRoles] = useState([]);
@@ -26,7 +28,7 @@ export default function UserAccessModal({ user, permissions: actorPermissions = 
                 setRoles(data.available_roles || []);
                 setPermissionCatalog(data.available_permissions || []);
             } catch (requestError) {
-                setError(requestError.response?.data?.message || 'Unable to load user access.');
+                setError(requestError.response?.data?.message || t('Unable to load user access.'));
             } finally {
                 setLoading(false);
             }
@@ -54,7 +56,7 @@ export default function UserAccessModal({ user, permissions: actorPermissions = 
 
             await onSaved();
         } catch (requestError) {
-            setError(requestError.response?.data?.message || Object.values(requestError.response?.data?.errors || {}).flat().join(' ') || 'Unable to update user access.');
+            setError(requestError.response?.data?.message || Object.values(requestError.response?.data?.errors || {}).flat().join(' ') || t('Unable to update user access.'));
         } finally {
             setSaving(false);
         }
@@ -74,7 +76,7 @@ export default function UserAccessModal({ user, permissions: actorPermissions = 
                     <div className="flex items-center gap-3">
                         <span className="rounded-md bg-indigo-50 p-2 text-indigo-600"><ShieldCheck size={20}/></span>
                         <div>
-                            <h2 className="font-bold text-slate-900">Manage access</h2>
+                            <h2 className="font-bold text-slate-900">{t('Manage access')}</h2>
                             <p className="text-xs text-slate-500">{user.name} · {user.email}</p>
                         </div>
                     </div>
@@ -83,18 +85,18 @@ export default function UserAccessModal({ user, permissions: actorPermissions = 
 
                 <div className="space-y-6 p-6">
                     {error && <Alert type="error" onClose={() => setError('')}>{error}</Alert>}
-                    {loading ? <p className="text-sm text-slate-500">Loading access settings...</p> : (
+                    {loading ? <p className="text-sm text-slate-500">{t('Loading access settings...')}</p> : (
                         <>
                             {canAssignRoles && (
                                 <section>
-                                    <h3 className="mb-1 font-semibold text-slate-900">Roles</h3>
-                                    <p className="mb-3 text-xs text-slate-500">A user can have multiple roles. Their permissions are combined.</p>
+                                    <h3 className="mb-1 font-semibold text-slate-900">{t('Roles')}</h3>
+                                    <p className="mb-3 text-xs text-slate-500">{t('A user can have multiple roles. Their permissions are combined.')}</p>
                                     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                         {roles.map(role => (
                                             <label key={role.id} className="flex items-center gap-2 rounded-md border border-slate-200 p-3 text-sm capitalize text-slate-700">
                                                 <input type="checkbox" disabled={(role.name === 'admin' && !canAssignAdmin) || (selectedRoles.includes(role.name) && selectedRoles.length === 1)} checked={selectedRoles.includes(role.name)} onChange={() => toggleValue(role.name, selectedRoles, setSelectedRoles)} className="rounded border-slate-300 text-indigo-600"/>
                                                 {role.name}
-                                                {role.name === 'admin' && !canAssignAdmin && <span className="ml-auto text-xs text-slate-400">Restricted</span>}
+                                                {role.name === 'admin' && !canAssignAdmin && <span className="ml-auto text-xs text-slate-400">{t('Restricted')}</span>}
                                             </label>
                                         ))}
                                     </div>
@@ -103,8 +105,8 @@ export default function UserAccessModal({ user, permissions: actorPermissions = 
 
                             {canAssignPermissions && (
                                 <section>
-                                    <h3 className="mb-1 font-semibold text-slate-900">Direct permissions</h3>
-                                    <p className="mb-3 text-xs text-slate-500">These permissions are added directly to this user, independently of their roles.</p>
+                                    <h3 className="mb-1 font-semibold text-slate-900">{t('Direct permissions')}</h3>
+                                    <p className="mb-3 text-xs text-slate-500">{t('These permissions are added directly to this user, independently of their roles.')}</p>
                                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                         {Object.entries(groupedPermissions).map(([group, items]) => (
                                             <div key={group} className="rounded-md border border-slate-200 p-3">
@@ -130,9 +132,9 @@ export default function UserAccessModal({ user, permissions: actorPermissions = 
                 </div>
 
                 <footer className="sticky bottom-0 flex justify-end gap-2 border-t bg-white px-6 py-4">
-                    <button type="button" onClick={onClose} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">Cancel</button>
+                    <button type="button" onClick={onClose} className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">{t('Cancel')}</button>
                     <button type="button" disabled={loading || saving || (!canAssignRoles && !canAssignPermissions)} onClick={saveAccess} className="flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                        <Save size={16}/>{saving ? 'Saving...' : 'Save access'}
+                        <Save size={16}/>{saving ? t('Saving...') : t('Save access')}
                     </button>
                 </footer>
             </section>

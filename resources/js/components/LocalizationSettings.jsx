@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Clock3, Languages, LoaderCircle, Save } from 'lucide-react';
 import axios from 'axios';
 import Alert from './Alert';
+import { useTranslation } from '../i18n';
 
 const defaults = { locale: 'en', timezone: 'Asia/Jakarta', date_format: 'dmy' };
 const timezones = [
@@ -23,6 +24,7 @@ const timezones = [
 ];
 
 export default function LocalizationSettings({ canEdit = false, onSaved }) {
+    const { setLocale } = useTranslation();
     const [preferences, setPreferences] = useState(defaults);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -72,6 +74,7 @@ export default function LocalizationSettings({ canEdit = false, onSaved }) {
             const { data } = await axios.put('/api/settings', { localization_preferences: preferences });
             const saved = data.localization_preferences;
             setPreferences(saved);
+            setLocale(saved.locale);
             onSaved?.(saved);
             setMessage(isId ? 'Pengaturan bahasa dan waktu berhasil disimpan.' : 'Language and regional settings saved.');
         } catch (requestError) {
