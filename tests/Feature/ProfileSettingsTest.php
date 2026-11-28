@@ -60,7 +60,7 @@ class ProfileSettingsTest extends TestCase
         $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(30), ['id' => $user->id, 'hash' => sha1($user->email)]);
         $this->actingAs($user)->get($url)->assertRedirect('/dashboard?email_verified=success');
         $this->assertNotNull($user->fresh()->email_verified_at);
-        $this->actingAs($user)->get('/dashboard')->assertOk();
+        $this->withoutVite()->actingAs($user)->get('/dashboard')->assertOk();
     }
 
     public function test_reusing_a_verification_link_redirects_to_dashboard_with_an_already_verified_notice(): void
