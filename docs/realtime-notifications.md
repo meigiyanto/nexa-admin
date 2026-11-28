@@ -1,24 +1,48 @@
 # Realtime notifications
 
-Nexa Admin stores each system notification in the database and broadcasts it to the recipient's private `App.Models.User.{id}` channel. The browser subscribes only to the authenticated user's channel through Laravel Echo.
+Nexa Admin persists system notifications in the database and broadcasts them
+to each recipient's private `App.Models.User.{id}` channel. The database is
+the source of truth; Reverb provides immediate delivery while a user is online.
 
-## Install the Reverb broadcasting stack
+## Install Reverb
 
-After checking out this branch, install the Laravel broadcasting stack:
+The repository already includes Laravel Echo and Pusher JS in its frontend
+dependencies. Install the Laravel server package and publish its configuration:
 
 ```bash
 composer require laravel/reverb
 php artisan reverb:install
-npm install --save-dev laravel-echo pusher-js
 ```
 
-The Laravel installer adds the Reverb server package, Laravel Echo, Pusher JS, broadcasting configuration, and Reverb environment variables. Keep the generated `REVERB_APP_ID`, `REVERB_APP_KEY`, and `REVERB_APP_SECRET` values private. The corresponding `VITE_REVERB_APP_KEY`, `VITE_REVERB_HOST`, `VITE_REVERB_PORT`, and `VITE_REVERB_SCHEME` values must match the Reverb application configuration.
+Keep `REVERB_APP_SECRET` private. The browser only receives the app key.
+The private channel authorization is defined in `routes/channels.php` and
+allows a user to subscribe only to their own channel.
 
-The application's private channel authorization is defined in `routes/channels.php`; only the user whose ID matches the channel can subscribe.
+## Environment
 
-## Run the application
+Configure the server-side values in `.env`:
 
-Run the Laravel app, Vite, Reverb, and a queue worker in separate terminal sessions:
+- `BROADCAST_CONNECTION=reverb`
+- `REVERB_APP_ID`, `REVERB_APP_KEY`, and `REVERB_APP_SECRET`
+- `REVERB_SERVER_HOST` and `REVERB_SERVER_PORT` for the Reverb listener
+- `REVERB_HOST`, `REVERB_PORT`, and `REVERB_SCHEME` for the application
+  server to publish events to Reverb
+
+Configure the Vite values before building frontend assets:
+
+- `VITE_REVERB_APP_KEY`: same value as `REVERB_APP_KEY`
+- `VITE_REVERB_HOST`: public hostname reached by browsers
+- `VITE_REVERB_PORT` and `VITE_REVERB_WSS_PORT`: public WS/WSS ports
+- `VITE_REVERB_SCHEME`: `http` locally or `https` in production
+- `VITE_API_URL`: leave empty for a same-origin deployment; otherwise use
+  the full origin of the API
+
+Do not expose `REVERB_APP_SECRET` or any mail credentials through `VITE_*`
+variables. Vite variables are embedded in browser assets.
+
+## Run locally
+
+Use separate terminal sessions:
 
 ```bash
 php artisan serve --host=127.0.0.1
@@ -27,8 +51,32 @@ php artisan reverb:start
 php artisan queue:work
 ```
 
-For production, run Reverb and the queue worker under a process supervisor and configure HTTPS/WSS and the allowed origins in `config/reverb.php`.
+The queue worker is needed for queued jobs and notifications if they are later
+changed to implement `ShouldQueue`. The current system activity notification
+writes to the database and broadcasts synchronously.
 
-## Fallback and persistence
+## Production
 
-The database remains the source of truth. If a browser is disconnected, it retrieves missed notifications from `GET /api/notifications` when the notification panel is opened. Realtime delivery does not replace database history.
+Run Reverb and the queue worker under a process supervisor. Terminate public
+WebSocket traffic with TLS and use WSS. Configure the reverse proxy to forward
+the WebSocket upgrade headers to the Reverb listener. Restrict allowed origins
+in the generated `config/reverb.php`, then rebuild frontend assets after
+changing any `VITE_*` values:
+
+```bash
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+npm ci
+npm run build
+```
+
+If the API and frontend use different origins, configure session cookies,
+CORS, CSRF trusted origins, and credentials consistently as well.
+
+## Recovery after disconnect
+
+When a browser reconnects or opens the notification panel, the frontend
+refreshes the unread count and retrieves persisted notifications from
+`GET /api/notifications`. Realtime delivery does not replace notification
+history.
