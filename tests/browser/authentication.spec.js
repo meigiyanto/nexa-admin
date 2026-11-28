@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+    await page.route('https://**', route => route.abort());
+    let authChecks = 0;
+    await page.route('**/api/user', route => {
+        authChecks += 1;
+        if (authChecks === 1) return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ message: 'Unauthenticated.' }) });
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 1, name: 'Admin', email: 'admin@example.com' }, roles: ['admin'], permissions: ['dashboard.view'] }) });
+    });
+});
+
+test('login page renders and links to password recovery', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+    await expect(page.getByLabel('Email address')).toBeVisible();
+    await expect(page.getByLabel('Password')).toBeVisible();
+    await page.getByRole('link', { name: 'Forgot password?' }).click();
+    await expect.poll(() => page.url()).toContain('/forgot-password');
+    await expect(page.getByRole('heading', { name: 'Forgot password?' })).toBeVisible();
+});
+
+test('login transitions to two-factor challenge and submits the code', async ({ page }) => {
+    await page.route('**/sanctum/csrf-cookie', route => route.fulfill({ status: 204, body: '' }));
+    await page.route('**/api/login', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ requires_two_factor: true }) }));
+    await page.route('**/api/login/two-factor', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: 'Authenticated.' }) }));
+    await page.goto('/login');
+    await page.getByLabel('Email address').fill('admin@example.com');
+    await page.getByLabel('Password').fill('password123');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { name: 'Verify your identity' })).toBeVisible();
+    await page.getByLabel('Authentication code').fill('123456');
+    await page.getByRole('button', { name: 'Verify and sign in' }).click();
+    await expect.poll(() => page.url()).toContain('/dashboard');
+});
+
+test('password reset page renders the token form and pre-fills email', async ({ page }) => {
+    await page.goto('/reset-password/example-token?email=admin%40example.com');
+    await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
+    await expect(page.getByLabel('Email address')).toHaveValue('admin@example.com');
+    await expect(page.getByLabel('New password')).toBeVisible();
+    await expect(page.getByLabel('Confirm new password')).toBeVisible();
+});
