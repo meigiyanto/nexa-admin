@@ -80,6 +80,7 @@ const messages = {
         'Notification':'Notifikasi',
         'View details':'Lihat detail',
         'Delete notification':'Hapus notifikasi',
+        'By':'Oleh', 'Showing the latest':'Menampilkan', 'notifications':'notifikasi',
         'Unable to load notifications.':'Tidak dapat memuat notifikasi.',
         'Unable to update notification.':'Tidak dapat memperbarui notifikasi.',
         'Unable to update notifications.':'Tidak dapat memperbarui notifikasi.',
@@ -146,7 +147,10 @@ export function I18nProvider({ children }) {
     }, []);
     const value = useMemo(() => ({
         locale, setLocale,
-        t: key => locale === 'id' ? (messages.id[key] || key) : key
+        t: key => {
+            if (locale === 'id' && !messages.id[key] && import.meta.env.DEV) console.warn(`Missing Indonesian translation: ${key}`);
+            return locale === 'id' ? (messages.id[key] || key) : key;
+        }
     }), [locale]);
     return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

@@ -13,17 +13,17 @@ function safeActionUrl(value) {
         : null;
 }
 
-function timeAgo(value, t) {
+function timeAgo(value, t, locale) {
     const date = new Date(value);
     const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
     if (seconds < 60) return t('Just now');
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-    return date.toLocaleDateString();
+    if (seconds < 3600) return new Intl.RelativeTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { numeric: 'auto' }).format(-Math.floor(seconds / 60), 'minute');
+    if (seconds < 86400) return new Intl.RelativeTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { numeric: 'auto' }).format(-Math.floor(seconds / 3600), 'hour');
+    return date.toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-US');
 }
 
 export default function NotificationBell({ userId, canManage = false }) {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
     const [open, setOpen] = useState(false);
     const [items, setItems] = useState([]);
     const [unread, setUnread] = useState(0);
@@ -173,7 +173,7 @@ export default function NotificationBell({ userId, canManage = false }) {
                                         <button type="button" onClick={() => !item.read_at && markRead(item.id)} className="w-full text-left">
                                             <p className="text-sm font-semibold text-slate-800">{item.data?.title || t('Notification')}</p>
                                             <p className="mt-0.5 text-xs leading-5 text-slate-500">{item.data?.message}</p>
-                                            <p className="mt-1 text-[11px] text-slate-400">{item.data?.actor ? `By ${item.data.actor} · ` : ''}{timeAgo(item.created_at, t)}</p>
+                                            <p className="mt-1 text-[11px] text-slate-400">{item.data?.actor ? `${t('By')} ${item.data.actor} · ` : ''}{timeAgo(item.created_at, t, locale)}</p>
                                         </button>
                                         {actionUrl && <a href={actionUrl} onClick={() => { if (!item.read_at) markRead(item.id); setOpen(false); }} className="mt-2 inline-flex text-xs font-semibold text-indigo-600 hover:text-indigo-700">{t('View details')}</a>}
                                     </div>
@@ -182,7 +182,7 @@ export default function NotificationBell({ userId, canManage = false }) {
                             );
                         })}
                     </div>
-                    {items.length > 0 && <div className="border-t px-4 py-2 text-center text-xs text-slate-400">Showing the latest {items.length} notifications</div>}
+                    {items.length > 0 && <div className="border-t px-4 py-2 text-center text-xs text-slate-400">{t('Showing the latest')} {items.length} {t('notifications')}</div>}
                 </div>
             )}
         </div>

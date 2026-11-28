@@ -170,8 +170,8 @@ export default function SecuritySettings({ user }) {
                         </p>
                         <code className="block break-all rounded bg-slate-100 p-3 dark:bg-slate-800">{secret}</code>
                         <div className="flex flex-wrap items-center gap-3">
-                            <button type="button" onClick={copySetupKey} className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 underline dark:text-indigo-400"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>{copyStatus === t('Setup key copied!') ? t('Copied!') : t('Copy setup key')}</button>
-                            {copyStatus && <span role="status" aria-live="polite" className={copyStatus === t('Setup key copied!') ? 'text-sm text-emerald-600' : 'text-sm text-rose-600'}>{copyStatus}</span>}
+                            <button type="button" onClick={copySetupKey} className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 underline dark:text-indigo-400"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>{copyStatus === 'setup-copied' ? t('Copied!') : t('Copy setup key')}</button>
+                            {copyStatus && <span role="status" aria-live="polite" className={copyStatus === t('Setup key copied!') ? 'text-sm text-emerald-600' : 'text-sm text-rose-600'}>{copyStatus === 'setup-copied' ? t('Setup key copied!') : t('Copy failed. Select the setup key and copy it manually.')}</span>}
                         </div>
                         <label className="block text-sm font-medium">{t('Six-digit authenticator code')}<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value)} className="mt-1.5 w-full" /></label>
                         <button className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">{t('Verify and enable')}</button>
@@ -200,8 +200,8 @@ export default function SecuritySettings({ user }) {
                             {recoveryCodes.map(c => <code key={c}>{c}</code>)}
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
-                            <button type="button" onClick={copyRecoveryCodes} className="inline-flex items-center gap-2 text-sm underline"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>{recoveryCopyStatus === t('Recovery codes copied!') ? t('Copied!') : t('Copy recovery codes')}</button>
-                            {recoveryCopyStatus && <span role="status" aria-live="polite" className={recoveryCopyStatus === t('Recovery codes copied!') ? 'text-sm text-emerald-600' : 'text-sm text-rose-600'}>{recoveryCopyStatus}</span>}
+                            <button type="button" onClick={copyRecoveryCodes} className="inline-flex items-center gap-2 text-sm underline"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>{recoveryCopyStatus === 'recovery-copied' ? t('Copied!') : t('Copy recovery codes')}</button>
+                            {recoveryCopyStatus && <span role="status" aria-live="polite" className={recoveryCopyStatus === t('Recovery codes copied!') ? 'text-sm text-emerald-600' : 'text-sm text-rose-600'}>{recoveryCopyStatus === 'recovery-copied' ? t('Recovery codes copied!') : t('Copy failed. Select the recovery codes and copy them manually.')}</span>}
                         </div>
                     </div>
                 }
