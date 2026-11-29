@@ -15,6 +15,7 @@ axios.defaults.withCredentials = true;
 axios.defaults.withXSRFToken = true;
 axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
+// Reverb is optional. Do not let an empty development/CI key prevent React from mounting.
 if (import.meta.env.VITE_REVERB_APP_KEY) {
     window.Echo = new Echo({
         broadcaster: 'reverb',
@@ -29,9 +30,9 @@ if (import.meta.env.VITE_REVERB_APP_KEY) {
         auth: {
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
-                'X-XSRF-TOKEN': decodeURIComponent(document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))?.split('=').slice(1).join('=') || ''),
+                'X-XSRF-TOKEN': decodeURIComponent(document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))?.split('=').slice(1).join('') || ''),
+            },
         },
-    },
     });
 } else {
     window.Echo = null;
