@@ -90,6 +90,6 @@ test('password reset page renders the token form and pre-fills email', async ({ 
     await page.goto('/reset-password/example-token?email=admin%40example.com');
     await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
     await expect(page.getByLabel('Email address')).toHaveValue('admin@example.com');
-    await expect(page.getByLabel('New password')).toBeVisible();
+    await expect(page.getByLabel('New password', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Confirm new password')).toBeVisible();
 });
