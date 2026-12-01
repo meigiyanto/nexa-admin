@@ -274,6 +274,48 @@ class RolePermissionTest extends TestCase
         $this->actingAs($viewer)->getJson("/api/users/{$target->id}/access")->assertForbidden();
     }
 
+    public function test_deactivating_a_user_revokes_database_sessions_and_personal_access_tokens(): void
+    {
+        config(['session.driver' => 'database']);
+
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $target = User::factory()->create();
+        $target->assignRole('viewer');
+
+        DB::table('sessions')->insert([
+            'id' => 'deactivated-user-session',
+            'user_id' => $target->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'Test browser',
+            'payload' => '',
+            'last_activity' => now()->timestamp,
+        ]);
+        $target->createToken('test-device');
+
+        $this->actingAs($admin)->putJson("/api/users/{$target->id}", ['status' => 'inactive'])
+            ->assertOk()
+            ->assertJsonPath('user.status', 'inactive');
+
+        $this->assertDatabaseHas('users', ['id' => $target->id, 'status' => 'inactive']);
+        $this->assertDatabaseMissing('sessions', ['id' => 'deactivated-user-session']);
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'tokenable_id' => $target->id,
+            'tokenable_type' => User::class,
+        ]);
+    }
+
+    public function test_inactive_user_cannot_continue_using_an_existing_authenticated_session(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('viewer');
+        $this->actingAs($user);
+
+        $user->forceFill(['status' => 'inactive'])->save();
+
+        $this->getJson('/api/user')->assertForbidden();
+    }
+
     public function test_deleting_a_user_revokes_database_sessions_and_personal_access_tokens(): void
     {
         config(['session.driver' => 'database']);
