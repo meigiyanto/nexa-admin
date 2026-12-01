@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\TwoFactorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -30,6 +31,34 @@ class SecuritySettingsTest extends TestCase
         $this->assertSame($secret, $user->fresh()->two_factor_secret);
         $this->assertCount(10, $user->fresh()->two_factor_recovery_codes);
         $this->assertNotSame($response->json('recovery_codes.0'), $user->fresh()->two_factor_recovery_codes[0]);
+    }
+
+    public function test_two_factor_setup_cannot_be_activated_again_after_another_request_completes_it(): void
+    {
+        $user = User::factory()->create(['password' => 'current-password']);
+
+        $setup = $this->actingAs($user)->postJson('/api/security/two-factor/setup', [
+            'current_password' => 'current-password',
+        ])->assertOk();
+
+        $secret = $setup->json('secret');
+        $code = $this->totpCode($secret);
+
+        $this->postJson('/api/security/two-factor/enable', ['code' => $code])
+            ->assertOk()
+            ->assertJsonCount(10, 'recovery_codes');
+
+        $storedCodes = $user->fresh()->two_factor_recovery_codes;
+
+        // Simulate a second request that had already read the pending setup
+        // values before the first activation committed.
+        $this->withSession([
+            'two_factor_setup_secret' => Crypt::encryptString($secret),
+            'two_factor_setup_expires_at' => now()->addMinutes(5)->timestamp,
+        ])->postJson('/api/security/two-factor/enable', ['code' => $code])
+            ->assertStatus(409);
+
+        $this->assertSame($storedCodes, $user->fresh()->two_factor_recovery_codes);
     }
 
     public function test_two_factor_login_requires_a_valid_authenticator_code(): void
