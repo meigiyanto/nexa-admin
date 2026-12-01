@@ -165,6 +165,12 @@ class UserController extends Controller
             }
 
             $name = $lockedUser->name;
+
+            if (config('session.driver') === 'database' && Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $lockedUser->id)->delete();
+            }
+
+            $lockedUser->tokens()->delete();
             $lockedUser->delete();
 
             return $name;
