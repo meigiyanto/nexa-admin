@@ -11,8 +11,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(PermissionSeeder::class);
 
-        $email = env('BOOTSTRAP_ADMIN_EMAIL');
-        $password = env('BOOTSTRAP_ADMIN_PASSWORD');
+        $email = config('bootstrap.admin.email');
+        $password = config('bootstrap.admin.password');
 
         if (! $email || ! $password) {
             return;
@@ -21,12 +21,17 @@ class DatabaseSeeder extends Seeder
         $admin = User::firstOrCreate(
             ['email' => $email],
             [
-                'name' => env('BOOTSTRAP_ADMIN_NAME', 'Administrator'),
+                'name' => config('bootstrap.admin.name', 'Administrator'),
                 'password' => $password,
                 'status' => 'active',
             ],
         );
 
-        $admin->syncRoles(['admin']);
+        // Never elevate an existing account merely because its email matches
+        // the bootstrap address. Only the account created by this seeder is
+        // granted the initial administrator role.
+        if ($admin->wasRecentlyCreated) {
+            $admin->assignRole('admin');
+        }
     }
 }
