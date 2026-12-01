@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -265,6 +266,45 @@ class RolePermissionTest extends TestCase
         $this->assertDatabaseHas('roles', ['id' => $role->id]);
     }
 
+    public function test_user_access_endpoint_rejects_users_without_access_management_permissions(): void
+    {
+        $viewer = User::factory()->create();
+        $target = User::factory()->create();
+
+        $this->actingAs($viewer)->getJson("/api/users/{$target->id}/access")->assertForbidden();
+    }
+
+    public function test_deleting_a_user_revokes_database_sessions_and_personal_access_tokens(): void
+    {
+        config(['session.driver' => 'database']);
+
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $target = User::factory()->create();
+        $target->assignRole('viewer');
+
+        DB::table('sessions')->insert([
+            'id' => 'deleted-user-session',
+            'user_id' => $target->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'Test browser',
+            'payload' => '',
+            'last_activity' => now()->timestamp,
+        ]);
+        $target->createToken('test-device');
+
+        $this->actingAs($admin)->deleteJson("/api/users/{$target->id}")
+            ->assertOk()
+            ->assertJsonPath('message', 'User deleted successfully.');
+
+        $this->assertDatabaseMissing('users', ['id' => $target->id]);
+        $this->assertDatabaseMissing('sessions', ['id' => 'deleted-user-session']);
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'tokenable_id' => $target->id,
+            'tokenable_type' => User::class,
+        ]);
+    }
+
     public function test_api_validation_errors_are_json_even_without_an_accept_header(): void
     {
         $admin = User::factory()->create();
@@ -272,13 +312,5 @@ class RolePermissionTest extends TestCase
 
         $this->actingAs($admin)->post('/api/roles', [])
             ->assertUnprocessable()->assertJsonValidationErrors(['name']);
-    }
-
-    public function test_user_access_endpoint_rejects_users_without_access_management_permissions(): void
-    {
-        $viewer = User::factory()->create();
-        $target = User::factory()->create();
-
-        $this->actingAs($viewer)->getJson("/api/users/{$target->id}/access")->assertForbidden();
     }
 }
