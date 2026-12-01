@@ -121,19 +121,29 @@ class SecurityController extends Controller
 
         $secret = Crypt::decryptString($encryptedSecret);
 
-        $counter = $twoFactor->counterForCode($secret, $validated['code']);
+        [$codes] = DB::transaction(function () use ($user, $secret, $validated, $twoFactor): array {
+            // Serialize activation attempts for this account. A second request
+            // must observe the confirmed state written by the first request.
+            $lockedUser = \App\Models\User::query()->lockForUpdate()->findOrFail($user->getKey());
 
-        if ($counter === null) {
-            throw ValidationException::withMessages(['code' => ['The authenticator code is invalid.']]);
-        }
+            abort_if($lockedUser->two_factor_confirmed_at, 409, 'Two-factor authentication is already enabled.');
 
-        $codes = $twoFactor->generateRecoveryCodes();
-        $user->forceFill([
-            'two_factor_secret' => $secret,
-            'two_factor_recovery_codes' => $twoFactor->hashRecoveryCodes($codes),
-            'two_factor_last_used_at' => $counter,
-            'two_factor_confirmed_at' => now(),
-        ])->save();
+            $counter = $twoFactor->counterForCode($secret, $validated['code']);
+
+            if ($counter === null) {
+                throw ValidationException::withMessages(['code' => ['The authenticator code is invalid.']]);
+            }
+
+            $codes = $twoFactor->generateRecoveryCodes();
+            $lockedUser->forceFill([
+                'two_factor_secret' => $secret,
+                'two_factor_recovery_codes' => $twoFactor->hashRecoveryCodes($codes),
+                'two_factor_last_used_at' => $counter,
+                'two_factor_confirmed_at' => now(),
+            ])->save();
+
+            return [$codes];
+        });
 
         $request->session()->forget(['two_factor_setup_secret', 'two_factor_setup_expires_at']);
 
