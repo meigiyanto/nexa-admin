@@ -12,6 +12,12 @@ class DatabaseSeederTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(PermissionSeeder::class);
+    }
+
     public function test_bootstrap_seeder_creates_a_new_administrator_from_explicit_configuration(): void
     {
         config([
@@ -37,6 +43,7 @@ class DatabaseSeederTest extends TestCase
             'name' => 'Existing Member',
             'email' => 'existing@example.com',
             'password' => 'original-password',
+            'status' => 'inactive',
         ]);
         $existingUser->assignRole('viewer');
 
@@ -51,6 +58,7 @@ class DatabaseSeederTest extends TestCase
         $existingUser->refresh();
 
         $this->assertSame('Existing Member', $existingUser->name);
+        $this->assertSame('inactive', $existingUser->status);
         $this->assertTrue($existingUser->hasRole('viewer'));
         $this->assertFalse($existingUser->hasRole('admin'));
         $this->assertTrue(Hash::check('original-password', $existingUser->password));
