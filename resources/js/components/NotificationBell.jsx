@@ -30,11 +30,13 @@ export default function NotificationBell({ userId, canManage = false }) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const panelRef = useRef(null);
+    const unreadCountRequestRef = useRef(0);
 
     const loadCount = async () => {
+        const requestId = ++unreadCountRequestRef.current;
         try {
             const { data } = await axios.get('/api/notifications/unread-count');
-            setUnread(data.unread_count || 0);
+            if (requestId === unreadCountRequestRef.current) setUnread(data.unread_count || 0);
         } catch {
             // Keep the current badge if a background refresh fails.
         }
@@ -43,10 +45,11 @@ export default function NotificationBell({ userId, canManage = false }) {
     const loadNotifications = async () => {
         setLoading(true);
         setError('');
+        const countRequestId = ++unreadCountRequestRef.current;
         try {
             const { data } = await axios.get('/api/notifications');
             setItems(data.data || []);
-            setUnread(data.unread_count || 0);
+            if (countRequestId === unreadCountRequestRef.current) setUnread(data.unread_count || 0);
         } catch (requestError) {
             setError(requestError.response?.data?.message || t('Unable to load notifications.'));
         } finally {
