@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\TwoFactorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -124,7 +125,7 @@ class SecurityController extends Controller
         [$codes] = DB::transaction(function () use ($user, $secret, $validated, $twoFactor): array {
             // Serialize activation attempts for this account. A second request
             // must observe the confirmed state written by the first request.
-            $lockedUser = \App\Models\User::query()->lockForUpdate()->findOrFail($user->getKey());
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
 
             abort_if($lockedUser->two_factor_confirmed_at, 409, 'Two-factor authentication is already enabled.');
 
