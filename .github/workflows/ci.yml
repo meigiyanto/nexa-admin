@@ -165,9 +165,11 @@ jobs:
           QUEUE_CONNECTION: sync
           BROADCAST_CONNECTION: log
       - name: Install Chromium
-        run: "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+        run: |
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
       - name: Run browser tests
-        run: "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" test
+        run: |
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" test
         env:
           APP_ENV: testing
           DB_CONNECTION: sqlite
